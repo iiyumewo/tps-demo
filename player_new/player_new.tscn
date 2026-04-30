@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://c06r0c2w6egxq"]
+
+[ext_resource type="Script" uid="uid://dcldkxkdh40w4" path="res://player_new/player_new.gd" id="1_636jk"]
+[ext_resource type="PackedScene" uid="uid://gk25ex0hlhlt" path="res://player_new/model/Ch03_nonPBR.fbx" id="2_by6f8"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_gwluo"]
+radius = 0.2
+height = 1.6777344
+
+[node name="PlayerNew" type="CharacterBody3D" unique_id=1997220152]
+script = ExtResource("1_636jk")
+
+[node name="Ch03_nonPBR" parent="." unique_id=316795675 instance=ExtResource("2_by6f8")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=240141796]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_gwluo")
+
+[node name="CameraBase" type="Node3D" parent="." unique_id=1356557897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+
+[node name="CameraRot" type="Node3D" parent="CameraBase" unique_id=1439223505]
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraBase/CameraRot" unique_id=1049357691]
+spring_length = 2.4
+
+[node name="Camera3D" type="Camera3D" parent="CameraBase/CameraRot/SpringArm3D" unique_id=1777652865]
+current = true

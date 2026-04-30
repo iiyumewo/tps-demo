@@ -443,3 +443,7 @@ func _on_connect_pressed() -> void:
 	peer.create_client(online_address.text, int(online_port.value))
 	_on_play_pressed()
 	online.hide()
+
+
+func _on_test_pressed() -> void:
+	pass # Replace with function body.

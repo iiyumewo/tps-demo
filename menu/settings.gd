@@ -13,29 +13,36 @@ enum GIQuality {
 }
 
 const CONFIG_FILE_PATH = "user://settings.ini"
+const INTEL_MAC_DEFAULTS_VERSION := 1
+const INTEL_MAC_WINDOWED_SIZE := Vector2i(1152, 648)
 
 # MetalFX is only supported when using the Metal rendering driver.
 var metalfx_supported: bool = RenderingServer.get_current_rendering_driver_name() == "metal"
+var is_intel_mac: bool = OS.get_name() == "macOS" and OS.has_feature("x86_64")
 
 var DEFAULTS := {
 	video = {
-		display_mode = Window.MODE_EXCLUSIVE_FULLSCREEN,
+		display_mode = Window.MODE_WINDOWED if is_intel_mac else Window.MODE_EXCLUSIVE_FULLSCREEN,
 		vsync = DisplayServer.VSYNC_ENABLED,
-		max_fps = 0,
-		resolution_scale = 1.0,
-		scale_filter = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if metalfx_supported else Viewport.SCALING_3D_MODE_FSR2,
+		max_fps = 60 if is_intel_mac else 0,
+		resolution_scale = 1.0 / 2.0 if is_intel_mac else 1.0,
+		scale_filter = (
+				Viewport.SCALING_3D_MODE_FSR if is_intel_mac
+				else Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if metalfx_supported
+				else Viewport.SCALING_3D_MODE_FSR2
+		),
 	},
 	rendering = {
 		taa = false,
 		msaa = Viewport.MSAA_DISABLED,
 		fxaa = false,
-		shadow_mapping = true,
-		gi_type = GIType.VOXEL_GI,
+		shadow_mapping = false if is_intel_mac else true,
+		gi_type = GIType.LIGHTMAP_GI if is_intel_mac else GIType.VOXEL_GI,
 		gi_quality = GIQuality.LOW,
-		ssao_quality = RenderingServer.ENV_SSAO_QUALITY_MEDIUM,
+		ssao_quality = -1 if is_intel_mac else RenderingServer.ENV_SSAO_QUALITY_MEDIUM,
 		ssil_quality = -1,  # Disabled
-		bloom = true,
-		volumetric_fog = true,
+		bloom = false if is_intel_mac else true,
+		volumetric_fog = false if is_intel_mac else true,
 	},
 }
 
@@ -44,11 +51,14 @@ var config_file := ConfigFile.new()
 
 func _ready() -> void:
 	load_settings()
+	apply_window_settings(get_window())
 
 
 func _input(input_event: InputEvent) -> void:
 	if input_event.is_action_pressed(&"toggle_fullscreen"):
 		get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN if (!((get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN) or (get_window().mode == Window.MODE_FULLSCREEN))) else Window.MODE_WINDOWED
+		if is_intel_mac and get_window().mode == Window.MODE_WINDOWED:
+			get_window().size = INTEL_MAC_WINDOWED_SIZE
 		get_viewport().set_input_as_handled()
 
 
@@ -61,13 +71,38 @@ func load_settings() -> void:
 			if not config_file.has_section_key(section, key):
 				config_file.set_value(section, key, DEFAULTS[section][key])
 
+	_migrate_intel_mac_defaults()
+
+
+func _migrate_intel_mac_defaults() -> void:
+	if not is_intel_mac:
+		return
+
+	# Reset legacy graphics settings once so the conservative Intel Mac defaults
+	# take effect even when a settings file already exists.
+	if config_file.get_value("meta", "intel_mac_defaults_version", 0) >= INTEL_MAC_DEFAULTS_VERSION:
+		return
+
+	for section in DEFAULTS:
+		for key in DEFAULTS[section]:
+			config_file.set_value(section, key, DEFAULTS[section][key])
+
+	config_file.set_value("meta", "intel_mac_defaults_version", INTEL_MAC_DEFAULTS_VERSION)
+	save_settings()
+
 
 func save_settings() -> void:
 	config_file.save(CONFIG_FILE_PATH)
 
 
+func apply_window_settings(window: Window) -> void:
+	window.mode = Settings.config_file.get_value("video", "display_mode")
+	if is_intel_mac and window.mode == Window.MODE_WINDOWED:
+		window.size = INTEL_MAC_WINDOWED_SIZE
+
+
 func apply_graphics_settings(window: Window, environment: Environment, scene_root: Node) -> void:
-	get_window().mode = Settings.config_file.get_value("video", "display_mode")
+	apply_window_settings(window)
 	DisplayServer.window_set_vsync_mode(Settings.config_file.get_value("video", "vsync"))
 	Engine.max_fps = Settings.config_file.get_value("video", "max_fps")
 	window.scaling_3d_scale = Settings.config_file.get_value("video", "resolution_scale")

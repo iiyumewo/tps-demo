@@ -8,17 +8,26 @@
 
 config_version=5
 
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
 [application]
 
 config/name="Godot Third-Person Shooter Demo"
 config/description="Godot Third Person Shooter with high quality assets and lighting"
 run/main_scene="res://main/main.tscn"
-config/features=PackedStringArray("4.5")
+config/features=PackedStringArray("4.6")
 config/icon="res://icon.png"
+
+[audio]
+
+buses/default_bus_layout="uid://vtdn63d3ksc2"
 
 [autoload]
 
 Settings="*res://menu/settings.gd"
+_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]
 
@@ -26,11 +35,15 @@ window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/size/fullscreen=true
+window/size/fullscreen=false
 
 [editor]
 
 import/use_multiple_threads=false
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
 [filesystem]
 
@@ -190,10 +203,10 @@ common/physics_interpolation=true
 
 reflections/sky_reflections/texture_array_reflections=false
 textures/default_filters/anisotropic_filtering_level=4
+anti_aliasing/quality/use_debanding=true
 scaling_3d/mode=2
 textures/decals/filter=1
 textures/light_projectors/filter=1
-anti_aliasing/quality/use_debanding=true
 occlusion_culling/use_occlusion_culling=true
 lights_and_shadows/positional_shadow/atlas_size=2048
 lights_and_shadows/positional_shadow/atlas_size.mobile=1024
