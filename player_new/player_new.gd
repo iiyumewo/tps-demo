@@ -20,7 +20,9 @@ func _physics_process(delta: float) -> void:
 	# As good practice, you should replace UI actions with custom gameplay actions.
 	var input_dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	var camera_basis := camera_rot.global_transform.basis
-	var direction := (camera_basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var direction := camera_basis * Vector3(input_dir.x, 0, input_dir.y)
+	direction.y = 0
+	direction = direction.normalized()
 	if direction:
 		velocity.x = direction.x * SPEED
 		velocity.z = direction.z * SPEED
