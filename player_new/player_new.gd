@@ -1,8 +1,11 @@
 extends CharacterBody3D
 
+@onready var player_model: Node3D = $Ch03_nonPBR
 @onready var camera_rot: Node3D = $CameraBase/CameraRot
+@onready var animation_player: AnimationPlayer = $Ch03_nonPBR/AnimationPlayer
 
 const SPEED = 5.0
+const ROTATION_SPEED = 10.0
 const JUMP_VELOCITY = 4.5
 const MOUSE_SENSITIVITY = 0.002
 
@@ -24,16 +27,30 @@ func _physics_process(delta: float) -> void:
 	direction.y = 0
 	direction = direction.normalized()
 	if direction:
+		var target_yaw := atan2(direction.x, direction.z)
+		player_model.rotation.y = lerp_angle(
+			player_model.rotation.y,
+			target_yaw,
+			ROTATION_SPEED * delta
+		)
+		
 		velocity.x = direction.x * SPEED
 		velocity.z = direction.z * SPEED
 	else:
 		velocity.x = move_toward(velocity.x, 0, SPEED)
 		velocity.z = move_toward(velocity.z, 0, SPEED)
+		
+	if velocity.x || velocity.z:
+		animation_player.play("Walking/mixamo_com")
+	else:
+		animation_player.play("Standing Idle/mixamo_com")	
+		
 
 	move_and_slide()
 
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	animation_player.play("Standing Idle/mixamo_com")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
